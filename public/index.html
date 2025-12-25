@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySQL Query Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .query-section {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-execute {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-execute:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-execute:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-clear {
+            background: #f5f5f5;
+            color: #666;
+            padding: 12px 20px;
+        }
+
+        .btn-clear:hover {
+            background: #e0e0e0;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .results-header h2 {
+            color: #333;
+        }
+
+        .results-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .error-message {
+            background: #fee;
+            border-left: 4px solid #f44;
+            padding: 15px;
+            border-radius: 8px;
+            color: #c33;
+            margin-top: 15px;
+        }
+
+        .success-message {
+            background: #efe;
+            border-left: 4px solid #4a4;
+            padding: 15px;
+            border-radius: 8px;
+            color: #363;
+            margin-top: 15px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tbody tr:hover {
+            background: #f8f8f8;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .query-examples {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .query-examples h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .example-query {
+            display: inline-block;
+            background: white;
+            padding: 5px 10px;
+            margin: 4px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #e0e0e0;
+            transition: all 0.2s;
+        }
+
+        .example-query:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗄️ MySQL Query Interface</h1>
+            <p>Execute MySQL commands and view results in real-time</p>
+        </div>
+
+        <div class="content">
+            <div class="query-section">
+                <label for="sqlQuery">Enter MySQL Command:</label>
+                <textarea id="sqlQuery" placeholder="SELECT * FROM users;"></textarea>
+                
+                <div class="query-examples">
+                    <h3>Quick Examples (click to use):</h3>
+                    <span class="example-query" onclick="setQuery('SHOW TABLES;')">SHOW TABLES;</span>
+                    <span class="example-query" onclick="setQuery('SHOW DATABASES;')">SHOW DATABASES;</span>
+                    <span class="example-query" onclick="setQuery('SELECT DATABASE();')">SELECT DATABASE();</span>
+                    <span class="example-query" onclick="setQuery('SELECT VERSION();')">SELECT VERSION();</span>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-execute" onclick="executeQuery()">
+                        ▶ Execute Query
+                    </button>
+                    <button class="btn-clear" onclick="clearResults()">
+                        Clear Results
+                    </button>
+                </div>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-header">
+                    <h2>Results</h2>
+                    <div class="results-info" id="resultsInfo"></div>
+                </div>
+                <div id="resultsContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setQuery(query) {
+            document.getElementById('sqlQuery').value = query;
+        }
+
+        function clearResults() {
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('resultsContent').innerHTML = '';
+            document.getElementById('sqlQuery').value = '';
+        }
+
+        async function executeQuery() {
+            const query = document.getElementById('sqlQuery').value.trim();
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContent = document.getElementById('resultsContent');
+            const resultsInfo = document.getElementById('resultsInfo');
+            const executeBtn = document.querySelector('.btn-execute');
+
+            if (!query) {
+                alert('Please enter a MySQL command');
+                return;
+            }
+
+            // Show loading state
+            resultsSection.style.display = 'block';
+            resultsContent.innerHTML = '<div class="loading"><div class="spinner"></div>Executing query...</div>';
+            executeBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data, resultsContent, resultsInfo);
+                } else {
+                    resultsContent.innerHTML = `
+                        <div class="error-message">
+                            <strong>Error:</strong> ${data.error}
+                            ${data.code ? `<br><small>Code: ${data.code}</small>` : ''}
+                        </div>
+                    `;
+                    resultsInfo.textContent = '';
+                }
+            } catch (error) {
+                resultsContent.innerHTML = `
+                    <div class="error-message">
+                        <strong>Connection Error:</strong> ${error.message}
+                    </div>
+                `;
+                resultsInfo.textContent = '';
+            } finally {
+                executeBtn.disabled = false;
+            }
+        }
+
+        function displayResults(data, container, infoContainer) {
+            const { results, fields, rowCount } = data;
+
+            // Display info
+            if (Array.isArray(results) && results.length > 0) {
+                infoContainer.textContent = `${rowCount} row${rowCount !== 1 ? 's' : ''} returned`;
+            } else if (rowCount !== undefined) {
+                infoContainer.textContent = `${rowCount} row${rowCount !== 1 ? 's' : ''} affected`;
+            }
+
+            // If results is an array and has data, display as table
+            if (Array.isArray(results) && results.length > 0) {
+                let html = '<div class="table-container"><table><thead><tr>';
+                
+                // Get column names
+                const columns = Object.keys(results[0]);
+                columns.forEach(col => {
+                    html += `<th>${escapeHtml(col)}</th>`;
+                });
+                html += '</tr></thead><tbody>';
+
+                // Add rows
+                results.forEach(row => {
+                    html += '<tr>';
+                    columns.forEach(col => {
+                        const value = row[col];
+                        html += `<td>${value === null ? '<i>NULL</i>' : escapeHtml(String(value))}</td>`;
+                    });
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table></div>';
+                container.innerHTML = html;
+            } else if (Array.isArray(results) && results.length === 0) {
+                container.innerHTML = '<div class="no-results">Query executed successfully but returned no rows</div>';
+            } else {
+                // For INSERT, UPDATE, DELETE, etc.
+                container.innerHTML = `
+                    <div class="success-message">
+                        <strong>Success!</strong> Query executed successfully.
+                        ${results.affectedRows !== undefined ? `<br>Affected rows: ${results.affectedRows}` : ''}
+                        ${results.insertId ? `<br>Insert ID: ${results.insertId}` : ''}
+                        ${results.changedRows !== undefined ? `<br>Changed rows: ${results.changedRows}` : ''}
+                    </div>
+                `;
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Allow Ctrl+Enter to execute query
+        document.getElementById('sqlQuery').addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                executeQuery();
+            }
+        });
+    </script>
+</body>
+</html>
