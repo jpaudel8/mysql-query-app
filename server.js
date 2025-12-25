@@ -1,7 +1,9 @@
+require('dotenv').config();
 // server.js
 const express = require('express');
 const mysql = require('mysql2/promise');
 const path = require('path');
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,8 +16,8 @@ app.use(express.static('public'));
 const pool = mysql.createPool({
   host: process.env.DB_HOST || 'your-rds-endpoint.region.rds.amazonaws.com',
   user: process.env.DB_USER || 'admin',
-  password: process.env.DB_PASSWORD || 'your-password',
-  database: process.env.DB_NAME || 'your-database',
+  password: process.env.DB_PASSWORD || 'your-passwordd',
+  database: process.env.DB_NAME || 'your-databas',
   port: process.env.DB_PORT || 3306,
   waitForConnections: true,
   connectionLimit: 10,
